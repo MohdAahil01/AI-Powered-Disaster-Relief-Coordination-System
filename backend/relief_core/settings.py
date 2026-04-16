@@ -31,6 +31,7 @@ ALLOWED_HOSTS = []
 # Application definition
 
 INSTALLED_APPS = [
+    'daphne',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -43,6 +44,7 @@ INSTALLED_APPS = [
     'volunteers',
     'resources',
     'corsheaders',
+    'channels',
 ]
 
 REST_FRAMEWORK = {
@@ -81,6 +83,13 @@ TEMPLATES = [
 ]
 
 WSGI_APPLICATION = 'relief_core.wsgi.application'
+ASGI_APPLICATION = 'relief_core.asgi.application'
+
+CHANNEL_LAYERS = {
+    'default': {
+        'BACKEND': 'channels.layers.InMemoryChannelLayer'
+    }
+}
 
 
 # Database

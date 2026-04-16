@@ -25,7 +25,13 @@ class DonationViewSet(viewsets.ModelViewSet):
     # For simplicity, let's require auth for managing, but maybe allow create?
     # Let's stick to the plan: "Add permission_classes = [IsAuthenticated] to ViewSets"
     # But donation page is public. Let's allow AllowAny for create.
+    # Allow public donations (CREATE), but restrict viewing to Admin/Auth
     permission_classes = [permissions.IsAuthenticatedOrReadOnly] 
+
+    def get_permissions(self):
+        if self.action == 'create':
+            return [permissions.AllowAny()]
+        return [permissions.IsAuthenticated()]
 
     def perform_create(self, serializer):
         donation = serializer.save()

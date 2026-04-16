@@ -5,6 +5,8 @@ from rest_framework.response import Response
 from .models import Report
 from .serializers import ReportSerializer
 from relief_core.ai_service import AIService
+from channels.layers import get_channel_layer
+from asgiref.sync import async_to_sync
 
 from rest_framework.permissions import IsAuthenticatedOrReadOnly
 
@@ -40,6 +42,17 @@ class ReportViewSet(viewsets.ModelViewSet):
             confidence_score=analysis['confidence_score'],
             verified=analysis['verified']
         )
+        
+        if analysis['verified']:
+            report_data = self.get_serializer(serializer.instance).data
+            channel_layer = get_channel_layer()
+            async_to_sync(channel_layer.group_send)(
+                'live_reports',
+                {
+                    'type': 'report.message',
+                    'report': report_data
+                }
+            )
 
     @action(detail=True, methods=['post'])
     def respond(self, request, pk=None):

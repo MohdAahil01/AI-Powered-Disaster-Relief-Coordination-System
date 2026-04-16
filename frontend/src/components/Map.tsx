@@ -106,6 +106,33 @@ export default function MapComponent({ targetLat, targetLng, showRoute }: MapPro
             .catch(err => console.error('Failed to fetch reports:', err));
     }, []);
 
+    useEffect(() => {
+        const socket = new WebSocket('ws://127.0.0.1:8000/ws/reports/');
+        
+        socket.onopen = () => console.log('WebSocket connected to live reports');
+        
+        socket.onmessage = (event) => {
+            try {
+                const data = JSON.parse(event.data);
+                if (data.report) {
+                    console.log('Received live report:', data.report);
+                    // Add new report at the beginning to render
+                    setReports((prev) => [data.report, ...prev]);
+                }
+            } catch (err) {
+                console.error('Error parsing websocket message:', err);
+            }
+        };
+
+        socket.onerror = (error) => console.error('WebSocket error:', error);
+        
+        socket.onclose = () => console.log('WebSocket disconnected');
+
+        return () => {
+            socket.close();
+        };
+    }, []);
+
     return (
         <MapContainer center={[defaultLat, defaultLng]} zoom={14} style={{ height: '100%', width: '100%' }}>
             {/* Satellite Mode: Esri World Imagery */}

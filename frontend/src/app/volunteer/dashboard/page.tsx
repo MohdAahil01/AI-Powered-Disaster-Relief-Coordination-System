@@ -24,11 +24,19 @@ interface Volunteer {
     is_approved: boolean;
 }
 
+interface Notification {
+    id: number;
+    message: string;
+    is_read: boolean;
+    created_at: string;
+}
+
 export default function VolunteerDashboard() {
     const router = useRouter();
     const [volunteer, setVolunteer] = useState<Volunteer | null>(null);
     const [assignedReports, setAssignedReports] = useState<Report[]>([]);
     const [nearbyReports, setNearbyReports] = useState<Report[]>([]);
+    const [notifications, setNotifications] = useState<Notification[]>([]);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
@@ -46,6 +54,14 @@ export default function VolunteerDashboard() {
                 });
                 if (profileRes.ok) {
                     setVolunteer(await profileRes.json());
+                }
+
+                // Fetch Notifications
+                const notifRes = await fetch('http://127.0.0.1:8000/api/notifications/', {
+                    headers: { 'Authorization': `Token ${token}` }
+                });
+                if (notifRes.ok) {
+                    setNotifications(await notifRes.json());
                 }
 
                 // Fetch Assigned Reports
@@ -213,6 +229,25 @@ export default function VolunteerDashboard() {
                 </section>
 
                 <div className="grid md:grid-cols-2 gap-8">
+                    {/* Notifications Section */}
+                    {notifications.length > 0 && (
+                        <section className="md:col-span-2 bg-blue-50 border border-blue-200 rounded-2xl p-6">
+                            <h2 className="text-lg font-bold text-blue-900 mb-4 flex items-center gap-2">
+                                <Activity className="text-blue-600" /> Admin Alerts
+                            </h2>
+                            <div className="space-y-3">
+                                {notifications.map(notif => (
+                                    <div key={notif.id} className={`p-4 rounded-xl border ${notif.is_read ? 'bg-blue-50/50 border-blue-100 text-slate-500' : 'bg-white border-blue-200 shadow-sm'}`}>
+                                        <div className="flex justify-between items-start">
+                                            <p className={`text-sm ${notif.is_read ? '' : 'font-medium text-slate-900'}`}>{notif.message}</p>
+                                            <span className="text-xs text-blue-400 whitespace-nowrap ml-4">{new Date(notif.created_at).toLocaleTimeString()}</span>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </section>
+                    )}
+
                     {/* Active Missions */}
                     <section>
                         <h2 className="text-xl font-bold text-slate-800 mb-4 flex items-center gap-2">

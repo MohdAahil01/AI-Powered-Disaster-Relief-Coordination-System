@@ -19,14 +19,14 @@ export default function Navbar() {
                     {isAdmin ? (
                         <>
                             <Link href="/admin" className="text-slate-900">Dashboard</Link>
-                            <Link href="#" className="hover:text-slate-900">Reports</Link>
-                            <Link href="#" className="bg-blue-600 text-white px-3 py-1 rounded-full">Resources</Link>
-                            <Link href="#" className="hover:text-slate-900">Profile</Link>
+                            <Link href="/admin/reports" className="hover:text-slate-900">Reports</Link>
+                            <Link href="/admin/resources" className="bg-blue-600 text-white px-3 py-1 rounded-full">Resources</Link>
+                            <Link href="/admin/profile" className="hover:text-slate-900">Profile</Link>
                         </>
                     ) : (
                         <>
                             <Link href="/volunteer/dashboard" className="text-slate-900">Dashboard</Link>
-                            <Link href="#" className="hover:text-slate-900">My Tasks</Link>
+                            <Link href="/volunteer/tasks" className="hover:text-slate-900">My Tasks</Link>
                             <Link href="/volunteer/profile" className="hover:text-slate-900">Profile</Link>
                         </>
                     )}
