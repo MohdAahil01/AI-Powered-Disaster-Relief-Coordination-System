@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     'resources',
     'corsheaders',
     'channels',
+    'django_apscheduler',
 ]
 
 REST_FRAMEWORK = {

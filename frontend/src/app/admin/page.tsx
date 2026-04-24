@@ -157,6 +157,28 @@ export default function AdminDashboard() {
         }
     };
 
+    const handleVerifyReport = async (id: number) => {
+        try {
+            const token = localStorage.getItem('token');
+            const res = await fetch(`http://127.0.0.1:8000/api/reports/${id}/verify_manual/`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Token ${token}`,
+                    'Content-Type': 'application/json'
+                }
+            });
+
+            if (res.ok) {
+                setReports(prev => prev.map(r => r.id === id ? { ...r, verified: true } : r));
+            } else {
+                alert('Failed to verify report manually.');
+            }
+        } catch (error) {
+            console.error('Manual verification failed:', error);
+            alert('Network error while verifying report.');
+        }
+    };
+
     const [showBroadcast, setShowBroadcast] = useState(false);
 
     const sendBroadcast = async (e: React.FormEvent) => {
@@ -330,9 +352,19 @@ export default function AdminDashboard() {
                                     <p className="text-sm text-slate-600">{report.description}</p>
                                     <p className="text-xs text-slate-400 mt-1">{new Date(report.created_at).toLocaleString()}</p>
                                 </div>
-                                <span className={`px-3 py-1 rounded-full text-xs font-bold ${report.verified ? 'bg-emerald-100 text-emerald-700' : 'bg-yellow-100 text-yellow-700'}`}>
-                                    {report.verified ? 'Verified' : 'Pending'}
-                                </span>
+                                <div className="flex items-center gap-2">
+                                    <span className={`px-3 py-1 rounded-full text-xs font-bold ${report.verified ? 'bg-emerald-100 text-emerald-700' : 'bg-yellow-100 text-yellow-700'}`}>
+                                        {report.verified ? 'Verified' : 'Pending'}
+                                    </span>
+                                    {!report.verified && (
+                                        <button 
+                                            onClick={() => handleVerifyReport(report.id)}
+                                            className="flex items-center gap-1 text-xs bg-blue-100 text-blue-700 px-3 py-1 rounded-full font-bold hover:bg-blue-200 transition-colors"
+                                        >
+                                            <CheckCircle size={14} /> Verify
+                                        </button>
+                                    )}
+                                </div>
                             </div>
                         ))}
                     </div>

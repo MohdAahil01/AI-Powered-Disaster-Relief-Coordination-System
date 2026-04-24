@@ -17,11 +17,25 @@ interface Report {
     image?: string;
 }
 
+export function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number): number {
+    const R = 6371;
+    const dLat = (lat2 - lat1) * (Math.PI / 180);
+    const dLon = (lon2 - lon1) * (Math.PI / 180);
+    const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(lat1 * (Math.PI / 180)) * Math.cos(lat2 * (Math.PI / 180)) *
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return Number((R * c).toFixed(1));
+}
+
 interface Volunteer {
     id: number;
     status: 'AVAILABLE' | 'BUSY' | 'OFFLINE';
     skills: string;
     is_approved: boolean;
+    latitude?: number;
+    longitude?: number;
 }
 
 interface Notification {
@@ -229,25 +243,6 @@ export default function VolunteerDashboard() {
                 </section>
 
                 <div className="grid md:grid-cols-2 gap-8">
-                    {/* Notifications Section */}
-                    {notifications.length > 0 && (
-                        <section className="md:col-span-2 bg-blue-50 border border-blue-200 rounded-2xl p-6">
-                            <h2 className="text-lg font-bold text-blue-900 mb-4 flex items-center gap-2">
-                                <Activity className="text-blue-600" /> Admin Alerts
-                            </h2>
-                            <div className="space-y-3">
-                                {notifications.map(notif => (
-                                    <div key={notif.id} className={`p-4 rounded-xl border ${notif.is_read ? 'bg-blue-50/50 border-blue-100 text-slate-500' : 'bg-white border-blue-200 shadow-sm'}`}>
-                                        <div className="flex justify-between items-start">
-                                            <p className={`text-sm ${notif.is_read ? '' : 'font-medium text-slate-900'}`}>{notif.message}</p>
-                                            <span className="text-xs text-blue-400 whitespace-nowrap ml-4">{new Date(notif.created_at).toLocaleTimeString()}</span>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        </section>
-                    )}
-
                     {/* Active Missions */}
                     <section>
                         <h2 className="text-xl font-bold text-slate-800 mb-4 flex items-center gap-2">
@@ -317,7 +312,14 @@ export default function VolunteerDashboard() {
                                     <div key={report.id} className="bg-white p-5 rounded-xl border border-slate-200 hover:border-amber-200 transition-all">
                                         <div className="flex justify-between items-start mb-2">
                                             <span className="font-bold text-slate-700">{report.report_type}</span>
-                                            <span className="text-xs font-bold text-red-500">{report.severity}</span>
+                                            <div className="flex flex-col items-end gap-1">
+                                                <span className="text-xs font-bold text-red-500">{report.severity}</span>
+                                                {volunteer.latitude && volunteer.longitude && (
+                                                    <span className="text-xs font-bold text-slate-500 flex items-center gap-1">
+                                                        📍 {calculateDistance(volunteer.latitude, volunteer.longitude, report.latitude, report.longitude)} km away
+                                                    </span>
+                                                )}
+                                            </div>
                                         </div>
                                         <p className="text-sm text-slate-600 mb-3 line-clamp-2">{report.description}</p>
                                         <div className="flex gap-3 mt-3">
@@ -339,6 +341,45 @@ export default function VolunteerDashboard() {
                             )}
                         </div>
                     </section>
+
+                    {/* Notifications Section (Admin Alerts) */}
+                    {notifications.length > 0 && (
+                        <section className="md:col-span-2 mt-4">
+                            <h2 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+                                <Activity className="text-slate-600" /> Admin Alerts
+                            </h2>
+                            <div className="grid md:grid-cols-2 gap-4">
+                                {notifications.map(notif => {
+                                    const msgLower = notif.message.toLowerCase();
+                                    const isCritical = msgLower.includes('severe') || msgLower.includes('critical');
+                                    const isWarning = msgLower.includes('warning');
+
+                                    let cardClasses = `p-4 rounded-xl border ${notif.is_read ? 'bg-slate-50 border-slate-100 text-slate-500' : 'bg-white border-blue-200 shadow-sm'}`;
+
+                                    if (!notif.is_read) {
+                                        if (isCritical) {
+                                            cardClasses = 'p-4 rounded-xl border bg-red-50 border-red-200 text-red-900 shadow-sm';
+                                        } else if (isWarning) {
+                                            cardClasses = 'p-4 rounded-xl border bg-yellow-50 border-yellow-200 text-yellow-900 shadow-sm';
+                                        }
+                                    }
+
+                                    return (
+                                        <div key={notif.id} className={cardClasses}>
+                                            <div className="flex justify-between items-start mb-2">
+                                                <div className="flex items-center gap-2">
+                                                    {isCritical && !notif.is_read && <AlertTriangle size={16} className="text-red-600" />}
+                                                    {isWarning && !notif.is_read && <AlertTriangle size={16} className="text-yellow-600" />}
+                                                    <p className={`text-sm ${notif.is_read ? '' : 'font-medium'}`}>{notif.message}</p>
+                                                </div>
+                                                <span className="text-xs opacity-60 whitespace-nowrap ml-4">{new Date(notif.created_at).toLocaleTimeString()}</span>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </section>
+                    )}
                 </div>
             </main>
 

@@ -20,8 +20,15 @@ class Report(models.Model):
     longitude = models.FloatField()
     description = models.TextField()
     image = models.ImageField(upload_to='reports/', null=True, blank=True)
+    SOURCE_CHOICES = [
+        ('USER', 'User Submission'),
+        ('NEWS', 'News/RSS'),
+        ('SOCIAL', 'Social Media'),
+    ]
+
     report_type = models.CharField(max_length=20, choices=REPORT_TYPE_CHOICES, default='OTHER')
     severity = models.CharField(max_length=10, choices=SEVERITY_CHOICES, default='MEDIUM')
+    source = models.CharField(max_length=10, choices=SOURCE_CHOICES, default='USER')
     verified = models.BooleanField(default=False)
     confidence_score = models.FloatField(default=0.0)
     responders = models.ManyToManyField('auth.User', related_name='responding_reports', blank=True)

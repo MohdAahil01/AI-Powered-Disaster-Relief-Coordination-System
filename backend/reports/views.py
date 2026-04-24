@@ -62,3 +62,21 @@ class ReportViewSet(viewsets.ModelViewSet):
             report.responders.add(user)
             return Response({'status': 'responding'})
         return Response({'error': 'Authentication required'}, status=401)
+
+    @action(detail=True, methods=['post', 'patch'])
+    def verify_manual(self, request, pk=None):
+        report = self.get_object()
+        report.verified = True
+        report.save()
+
+        # Broadcast the manually verified report
+        report_data = self.get_serializer(report).data
+        channel_layer = get_channel_layer()
+        async_to_sync(channel_layer.group_send)(
+            'live_reports',
+            {
+                'type': 'report.message',
+                'report': report_data
+            }
+        )
+        return Response({'status': 'verified manually', 'report': report_data})

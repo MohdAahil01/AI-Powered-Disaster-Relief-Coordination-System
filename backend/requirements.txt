@@ -4,3 +4,6 @@ ultralytics
 Pillow
 channels
 daphne
+requests
+feedparser
+django-apscheduler

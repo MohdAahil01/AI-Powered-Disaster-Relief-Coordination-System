@@ -47,8 +47,6 @@ class AIService:
             # Assuming class 1 is the "Real Disaster" class for binary classification
             confidence_score = float(probs[0][1].item())
             
-        verified = confidence_score >= 0.85
-        
         # --- 2. Extract Keywords for Fallback ---
         desc_lower = description.lower()
         
@@ -126,6 +124,24 @@ class AIService:
         if detected_set.intersection(dangerous_objects):
             if severity in ['LOW', 'MEDIUM']:
                 severity = 'HIGH'
+                
+        # --- 6. Contextual Trust Override for YOLO Domain Gap ---
+        neutral_objects = {'person', 'car', 'truck', 'bus', 'chair', 'cell phone'}
+        environmental_disasters = {'FLOOD', 'EARTHQUAKE', 'INFRASTRUCTURE'}
+        conflicting_disasters = {'fire', 'smoke'}
+
+        if image and len(detected_set) > 0:
+            dangerous_detected = detected_set.intersection(dangerous_objects)
+            if not dangerous_detected:
+                is_override = (report_type in environmental_disasters and 
+                               not detected_set.intersection(conflicting_disasters) and 
+                               detected_set.issubset(neutral_objects))
+                
+                if not is_override:
+                    # Penalize confidence for unverified visual scenes
+                    confidence_score = max(0.0, confidence_score - 0.25)
+
+        verified = confidence_score >= 0.85
                 
         return {
             'report_type': report_type,

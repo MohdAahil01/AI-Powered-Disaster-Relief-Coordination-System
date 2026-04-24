@@ -24,6 +24,13 @@ const icons = {
     DEFAULT: createIcon('blue')
 };
 
+const sourceIcons = {
+    USER: createIcon('red'),
+    NEWS: createIcon('blue'),
+    SOCIAL: createIcon('violet'),
+    DEFAULT: createIcon('grey')
+};
+
 // User location icon (Blue dot style)
 const userIcon = L.divIcon({
     className: 'bg-blue-600 w-4 h-4 rounded-full border-2 border-white shadow-lg',
@@ -39,6 +46,7 @@ interface Report {
     report_type: string;
     severity: string;
     created_at: string;
+    source?: string;
 }
 
 interface MapProps {
@@ -134,8 +142,10 @@ export default function MapComponent({ targetLat, targetLng, showRoute }: MapPro
     }, []);
 
     return (
-        <MapContainer center={[defaultLat, defaultLng]} zoom={14} style={{ height: '100%', width: '100%' }}>
-            {/* Satellite Mode: Esri World Imagery */}
+        <div className="flex h-full w-full">
+            <div className="flex-1 relative z-0">
+                <MapContainer center={[defaultLat, defaultLng]} zoom={14} style={{ height: '100%', width: '100%', zIndex: 0 }}>
+                    {/* Satellite Mode: Esri World Imagery */}
             <TileLayer
                 attribution='Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community'
                 url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
@@ -174,7 +184,7 @@ export default function MapComponent({ targetLat, targetLng, showRoute }: MapPro
                 <Marker
                     key={report.id}
                     position={[report.latitude, report.longitude]}
-                    icon={icons[report.severity.toUpperCase() as keyof typeof icons] || icons.DEFAULT}
+                    icon={sourceIcons[report.source?.toUpperCase() as keyof typeof sourceIcons] || sourceIcons.USER}
                 >
                     <Popup>
                         <div className="p-2">
@@ -191,6 +201,43 @@ export default function MapComponent({ targetLat, targetLng, showRoute }: MapPro
                     </Popup>
                 </Marker>
             ))}
-        </MapContainer>
+                </MapContainer>
+            </div>
+
+            {/* Live Intelligence Feed Sidebar */}
+            <div className="w-80 lg:w-96 bg-slate-50 border-l border-slate-200 flex flex-col z-[100] shadow-xl">
+                <div className="p-4 bg-slate-900 text-white font-bold flex items-center justify-between shadow-md">
+                    <span>Live Intelligence Feed</span>
+                    <span className="bg-blue-600 text-xs px-2 py-1 rounded-full animate-pulse flex items-center gap-1">
+                        <span className="w-2 h-2 bg-white rounded-full"></span> LIVE
+                    </span>
+                </div>
+                <div className="flex-1 overflow-y-auto p-4 space-y-4">
+                    {reports.map(report => (
+                        <div key={report.id} className="p-4 border border-slate-200 bg-white rounded-xl shadow-sm hover:shadow-md transition-shadow">
+                            <div className="flex justify-between items-start mb-3">
+                                {report.source === 'NEWS' && <span className="bg-blue-100 text-blue-800 text-xs font-bold px-2 py-1 rounded-md border border-blue-200">📰 NEWS RSS</span>}
+                                {report.source === 'SOCIAL' && <span className="bg-purple-100 text-purple-800 text-xs font-bold px-2 py-1 rounded-md border border-purple-200">📱 SOCIAL MEDIA</span>}
+                                {(!report.source || report.source === 'USER') && <span className="bg-red-100 text-red-800 text-xs font-bold px-2 py-1 rounded-md border border-red-200">👤 CITIZEN</span>}
+                                
+                                <span className={`text-[10px] font-bold px-2 py-1 rounded-full ${report.severity === 'CRITICAL' ? 'bg-red-600 text-white' : 'bg-slate-100 text-slate-600 border border-slate-200'}`}>
+                                    {report.severity}
+                                </span>
+                            </div>
+                            <p className="text-sm text-slate-700 line-clamp-3 leading-snug">{report.description}</p>
+                            <div className="flex items-center justify-between text-[11px] font-bold text-slate-400 mt-3 pt-3 border-t border-slate-100">
+                                <span>{report.report_type}</span>
+                                <span>{new Date(report.created_at).toLocaleTimeString()}</span>
+                            </div>
+                        </div>
+                    ))}
+                    {reports.length === 0 && (
+                        <div className="text-center text-slate-400 text-sm mt-10">
+                            Waiting for intelligence feeds...
+                        </div>
+                    )}
+                </div>
+            </div>
+        </div>
     );
 }
